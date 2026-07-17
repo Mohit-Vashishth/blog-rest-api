@@ -1,8 +1,13 @@
 package com.blogapi.service;
 
+import com.blogapi.dto.LoginRequest;
 import com.blogapi.dto.RegisterRequest;
+import com.blogapi.dto.AuthResponse;
 import com.blogapi.model.User;
 import com.blogapi.repository.UserRepository;
+import com.blogapi.security.JwtUtil;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -11,10 +16,15 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.jwtUtil = jwtUtil;
     }
 
     public String register(RegisterRequest request) {
@@ -34,4 +44,17 @@ public class AuthService {
         userRepository.save(user);
         return "User registered successfully";
     }
+
+    public AuthResponse login(LoginRequest request) {
+        // debug print
+        System.out.println("Login attempt for email: " + request.getEmail());
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+        );
+
+        String token = jwtUtil.generateToken(request.getEmail());
+        return new AuthResponse(token);
+    }
 }
+
